@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Starline Unity
 // @namespace    local.unity.starline
-// @version      1.11.1
+// @version      1.16.0
 // @description  Unified menu: Legit, Rage, Visuals, Camera, Misc and Players. Local Photon pose, configurable bindings and profiles.
 // @match        *://*/*
 // @run-at       document-start
@@ -11,7 +11,7 @@
 
 (() => {
 'use strict';
-const STARLINE_MENU_CSS = "#starline-menu {\n  all: initial;\n  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;\n  margin: 0; padding: 0; border: 0; background: transparent; overflow: visible;\n  z-index: 2147483647; pointer-events: none; isolation: isolate;\n  font-size: 16px; font-weight: 400; line-height: normal; text-align: left;\n  letter-spacing: normal; text-transform: none; color-scheme: dark;\n}\n#starline-menu[hidden], #starline-menu [hidden] { display: none !important; }\n#starline-menu::backdrop { background: transparent; pointer-events: none; }\n#starline-menu :where(div, span, i, b, button, input, select, form, label, ul, li, p, h2) { all: unset; box-sizing: border-box; }\n#starline-menu :where(div, form, ul, li, p, h2) { display: block; }\n#starline-menu :where(button, input, select) { font: inherit; color: inherit; }\n/* Consolas metric-compatible fallback for macOS / Linux:\n   Consolas advance = 0.55em, most other monos = 0.60em -> shrink to match widths 1:1 */\n@font-face {\n  font-family: \"Starline Consolas Fallback\";\n  src: local(\"Menlo\"), local(\"Monaco\"), local(\"DejaVu Sans Mono\"), local(\"Liberation Mono\"),\n       local(\"Cascadia Mono\"), local(\"Courier New\");\n  size-adjust: 91.6%;\n}\n@font-face {\n  font-family: \"Starline Consolas Fallback\";\n  font-weight: 700;\n  src: local(\"Menlo Bold\"), local(\"DejaVu Sans Mono Bold\"), local(\"Liberation Mono Bold\"), local(\"Courier New Bold\");\n  size-adjust: 91.6%;\n}\n\n/* Geometry uses the original menu's logical pixels. */\n#starline-menu {\n  --accent: rgb(144,154,206);\n  --win: #111214;\n  --grp: #0f1012;\n  --brd: #21232c;\n  --text: #d2d4db;\n\n  --text76: #a0a1a6; --text80: #a8a9af; --text90: #bdbfc5; --text92: #c1c3c9;\n  --acc82: #767ea9; --acc86: #7c84b1; --acc90: #828bb9; --acc104: #969fd6;\n  --acc106: #99a3da; --acc108: #9ba6de; --acc112: #a1ace6; --brd118: #272934;\n\n  --dim: color-mix(in srgb, var(--win), var(--text) 52%);\n  --band: color-mix(in srgb, var(--win), #fff 1.5%);\n  --mono: Consolas, \"Starline Consolas Fallback\", monospace;\n  --shadow: 0 1px 3px rgba(0,0,0,.30), 0 8px 12px -2px rgba(0,0,0,.42);\n  --tr: .12s ease-out;\n}\n\n#starline-menu * { box-sizing: border-box; margin: 0; padding: 0; }\n#starline-menu {\n  font-family: var(--mono);\n  -webkit-font-smoothing: antialiased;\n  -moz-osx-font-smoothing: grayscale;\n  user-select: none; -webkit-user-select: none;\n  cursor: default;\n  color: var(--text);\n}\n#starline-menu #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }\n\n/* fonts (Renderer::initFactories) */\n#starline-menu .m10 { font-size: 10.5px; }\n#starline-menu .m11 { font-size: 11.5px; }\n#starline-menu .m12 { font-size: 12.5px; }\n#starline-menu .m12b { font-size: 12.5px; font-weight: 700; }\n#starline-menu .m13 { font-size: 14px; font-weight: 600; }\n\n#starline-menu .t { position: absolute; white-space: pre; overflow: hidden; pointer-events: none; }\n#starline-menu *::before, #starline-menu *::after { pointer-events: none; }\n#starline-menu .ell { text-overflow: ellipsis; }\n#starline-menu .ico { position: absolute; overflow: visible; pointer-events: none; }\n\n/* ------------------------------------------------------------------ window */\n#starline-menu .win {\n  position: absolute; width: 660px; height: 462px;\n  border-radius: 5px; background: var(--win);\n  box-shadow: inset 0 0 0 1px var(--brd), var(--shadow);\n  transition: opacity .2s ease-out;\n  isolation: isolate;\n}\n#starline-menu .win.hidden { opacity: 0; pointer-events: none; }\n#starline-menu .band { position: absolute; left: 1px; width: 658px; background: var(--band); }\n#starline-menu .band.head { top: 1px; height: 53px; border-radius: 4px 4px 0 0; }\n#starline-menu .band.foot { top: 428px; height: 33px; border-radius: 0 0 4px 4px; }\n#starline-menu .hl { position: absolute; left: 1px; width: 658px; height: 1px; background: color-mix(in srgb, var(--win), var(--brd) 85%); }\n#starline-menu .vl { position: absolute; left: 102px; top: 1px; width: 1px; height: 53px; background: color-mix(in srgb, var(--win), var(--brd) 85%); }\n\n/* main tabs */\n#starline-menu .tab { position: absolute; top: 4px; width: 63px; height: 48px; color: var(--dim); transition: color var(--tr); }\n#starline-menu .tab.active { color: var(--accent); }\n#starline-menu .live .tab:not(.active):hover {\n  color: color-mix(in srgb, color-mix(in srgb, var(--dim), var(--accent) 35.75%), #fff 45%);\n}\n\n/* glow underline (Renderer::drawGlowLineH) */\n#starline-menu .glow { position: absolute; width: 0; height: 0; pointer-events: none; }\n#starline-menu .glow.anim { transition: left .24s cubic-bezier(.22,.8,.3,1); }\n#starline-menu .glow::before, #starline-menu .glow::after { content: ''; position: absolute; }\n#starline-menu .glow::before {\n  left: calc(var(--hw) * -1); width: calc(var(--hw) * 2); top: -.6px; height: 1.2px;\n  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 95%, transparent), transparent);\n}\n#starline-menu .glow::after {\n  left: calc(var(--hw) * -.85); width: calc(var(--hw) * 1.7); top: -2px; height: 4px;\n  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 18%, transparent), transparent);\n}\n\n/* top-right utility icons */\n#starline-menu .ub { position: absolute; width: 22px; height: 24px; color: var(--dim); }\n#starline-menu .live .ub:hover, #starline-menu .ub.on { color: var(--accent); }\n#starline-menu .help { position: absolute; width: 26px; height: 26px; }\n#starline-menu .help i {\n  position: absolute; left: .5px; top: .5px; width: 25px; height: 25px; border-radius: 50%;\n  background: color-mix(in srgb, var(--accent), #4e5a7a 45%);\n}\n#starline-menu .live .help:hover i { background: var(--accent); }\n#starline-menu .help .t { color: #13151b; }\n\n/* sub tabs */\n#starline-menu .sub { position: absolute; top: 428px; width: 165px; height: 34px; line-height: 34px; text-align: center;\n       color: color-mix(in srgb, var(--win), var(--text) 45%); white-space: pre; overflow: hidden; }\n#starline-menu .live .sub:hover { color: var(--text); }\n#starline-menu .sub.on, #starline-menu .live .sub.on:hover { color: var(--accent); }\n\n#starline-menu .body { position: absolute; left: 10px; top: 64px; width: 640px; height: 354px; overflow: hidden; }\n\n/* ------------------------------------------------------------------ groupbox */\n#starline-menu .gb { position: absolute; border-radius: 3px; background: var(--grp);\n      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--grp), var(--brd) 78%); }\n#starline-menu .gb-t { color: color-mix(in srgb, var(--grp), var(--text) 44%); }\n#starline-menu .gb-s { position: absolute; left: 1px; right: 1px; top: 25px; height: 1px; background: color-mix(in srgb, var(--grp), var(--brd) 62%); }\n\n#starline-menu .row { position: absolute; }\n\n/* checkbox row */\n#starline-menu .cb-lbl { position: absolute; left: 0; top: 0; height: 20.5px; display: flex; align-items: center;\n          white-space: pre; overflow: hidden; font-size: 12.5px; color: var(--text76); transition: color var(--tr); }\n#starline-menu .cbr.on .cb-lbl { color: var(--text); }\n#starline-menu .live .cbr:hover .cb-lbl { color: color-mix(in srgb, var(--text76), #f6f7fb 72%); }\n#starline-menu .live .cbr.on:hover .cb-lbl { color: color-mix(in srgb, var(--text), #f6f7fb 72%); }\n#starline-menu .chev { position: relative; flex: none; width: 16px; height: 20.5px; margin-left: 3px; color: color-mix(in srgb, var(--grp), var(--text) 42%); }\n#starline-menu .live .chev:hover { color: var(--accent); }\n\n#starline-menu .cbx { position: absolute; right: 0; top: 3px; width: 13px; height: 13px; border-radius: 2.5px;\n       background: color-mix(in srgb, var(--grp), var(--brd) 45%); transition: background-color var(--tr); }\n#starline-menu .live .cbr:hover .cbx { background: color-mix(in srgb, var(--grp), var(--brd) 90%); }\n#starline-menu .cbx > i { position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity var(--tr);\n           background: linear-gradient(var(--acc106), var(--acc90)); }\n#starline-menu .cbx > b { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); transition: border-color var(--tr); }\n#starline-menu .cbx .ico { color: #111217; opacity: 0; transition: opacity var(--tr); z-index: 1; }\n#starline-menu .cbr.on .cbx > i, #starline-menu .cbr.on .cbx .ico { opacity: 1; }\n#starline-menu .cbr.on .cbx > b { border-color: var(--acc112); }\n\n#starline-menu .sw { position: absolute; right: 18px; top: 3px; width: 13px; height: 13px; border-radius: 2px; }\n#starline-menu .sw::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); }\n#starline-menu .live .sw:hover::after { border-color: rgba(255,255,255,.8); }\n\n#starline-menu .bind { position: absolute; top: 2px; height: 16.5px; line-height: 16.5px; min-width: 22px; padding: 0 3px;\n        text-align: center; white-space: pre; border-radius: 2px; opacity: 0;\n        color: color-mix(in srgb, var(--grp), var(--text) 48%); transition: opacity var(--tr); }\n#starline-menu .live .cbr:hover .bind { opacity: .85; }\n#starline-menu .bind.bound, #starline-menu .live .cbr:hover .bind.bound { opacity: 1; }\n#starline-menu .bind:focus-visible { opacity: 1; }\n#starline-menu .bind { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }\n#starline-menu .bind.act { color: var(--accent); }\n#starline-menu .live .bind:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }\n#starline-menu .live .bind:not(.act):hover { color: #fff; }\n\n/* multi-select row */\n#starline-menu .msr { display: flex; height: 20.5px; line-height: 20.5px; white-space: pre; }\n#starline-menu .msr .l { flex: none; font-size: 12.5px; color: var(--text); transition: color var(--tr); }\n#starline-menu .msr .v { flex: 1; min-width: 0; margin-left: 10px; overflow: hidden; font-size: 11.5px;\n          color: color-mix(in srgb, var(--grp), var(--text) 50%); transition: color var(--tr); }\n#starline-menu .msr::after { content: ''; position: absolute; right: -2px; top: 0; width: 24px; height: 100%;\n              background: linear-gradient(90deg, color-mix(in srgb, var(--grp) 0%, transparent), var(--grp)); }\n#starline-menu .live .msr:hover .l { color: color-mix(in srgb, var(--text), #fff 75%); }\n#starline-menu .live .msr:hover .v { color: var(--text); }\n\n/* dropdown row */\n#starline-menu .ddr .l { position: absolute; left: 0; top: 0; height: 23px; line-height: 23px; white-space: pre; overflow: hidden;\n          font-size: 12.5px; color: var(--text92); transition: color var(--tr); }\n#starline-menu .live .ddr:hover .l { color: color-mix(in srgb, var(--text92), #fff 70%); }\n#starline-menu .ddr .bx { position: absolute; top: 2px; height: 19px; border-radius: 2.5px;\n           background: color-mix(in srgb, var(--grp), var(--brd) 35%); transition: background-color var(--tr); }\n#starline-menu .ddr .bx::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); }\n#starline-menu .live .ddr:hover .bx { background: color-mix(in srgb, var(--grp), var(--brd) 75%); }\n#starline-menu .ddr .bx .v { left: 6px; top: 0; height: 19px; line-height: 19px; font-size: 11.5px; color: var(--text); }\n#starline-menu .ddr .bx .ico { color: color-mix(in srgb, var(--grp), var(--text) 50%); }\n\n/* slider row */\n#starline-menu .slr .l { position: absolute; left: 0; top: 0; height: 15px; line-height: 15px; white-space: pre; overflow: hidden;\n          font-size: 11.5px; color: var(--text92); transition: color var(--tr); }\n#starline-menu .slr .vv { position: absolute; top: 0; height: 15px; line-height: 15px; white-space: pre; overflow: hidden; text-align: right;\n           font-size: 11.5px; color: color-mix(in srgb, var(--grp), var(--text) 60%); transition: color var(--tr); }\n#starline-menu .slr .trk { position: absolute; left: 0; top: 18px; height: 4px; border-radius: 2px;\n            background: color-mix(in srgb, var(--grp), var(--brd) 55%); }\n#starline-menu .slr .fil { position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px;\n            background: linear-gradient(90deg, var(--acc86), var(--acc108)); }\n#starline-menu .slr .knob { position: absolute; top: 20px; width: 8px; height: 8px; border-radius: 50%;\n             background: #e8ebf4; border: 1px solid var(--accent);\n             transform: translate(-50%, -50%); transition: transform var(--tr); }\n#starline-menu .slr .hit { position: absolute; left: -2px; top: 11px; height: 16px; }\n#starline-menu .live .slr.hov .l, #starline-menu .slr.act .l { color: color-mix(in srgb, var(--text92), #fff 70%); }\n#starline-menu .live .slr.hov .vv, #starline-menu .slr.act .vv { color: color-mix(in srgb, color-mix(in srgb, var(--grp), var(--text) 60%), var(--accent) 85%); }\n#starline-menu .live .slr.hov .knob, #starline-menu .slr.act .knob { transform: translate(-50%, -50%) scale(1.3); }\n\n/* action button */\n#starline-menu .btn { position: absolute; border-radius: 3px; text-align: center; white-space: pre; overflow: hidden;\n       background: color-mix(in srgb, var(--win), var(--brd) 42%); color: var(--text);\n       transition: background-color .1s ease-out, color .1s ease-out; }\n#starline-menu .btn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd);\n              transition: border-color .1s ease-out; }\n#starline-menu .live .btn:hover { background: color-mix(in srgb, var(--win), var(--brd) 85%); color: color-mix(in srgb, var(--text), #fff 70%); }\n#starline-menu .live .btn:hover::after { border-color: color-mix(in srgb, var(--brd), var(--accent) 65%); }\n#starline-menu .btn.acc, #starline-menu .live .btn.acc:hover { color: #101116; }\n#starline-menu .btn.acc { background: var(--acc82); }\n#starline-menu .live .btn.acc:hover { background: var(--acc104); }\n#starline-menu .btn.acc::after, #starline-menu .live .btn.acc:hover::after { border-color: var(--acc112); }\n\n/* mini checkbox (popups) */\n#starline-menu .mcb .l { color: var(--text90); transition: color var(--tr); }\n#starline-menu .mcb.on .l { color: color-mix(in srgb, var(--text90), #fff 15%); }\n#starline-menu .live .mcb:hover .l { color: color-mix(in srgb, var(--text90), #fff 75%); }\n#starline-menu .live .mcb.on:hover .l { color: color-mix(in srgb, var(--text90), #fff 90%); }\n#starline-menu .mcbx { position: absolute; right: 0; width: 13px; height: 13px; border-radius: 2.5px;\n        background: color-mix(in srgb, var(--win), var(--brd) 45%); transition: background-color var(--tr); }\n#starline-menu .mcbx > b { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); transition: border-color var(--tr); }\n#starline-menu .mcbx .ico { color: #121318; opacity: 0; transition: opacity var(--tr); }\n#starline-menu .live .mcb:hover .mcbx { background: color-mix(in srgb, var(--win), var(--brd) 85%); }\n#starline-menu .mcb.on .mcbx, #starline-menu .live .mcb.on:hover .mcbx { background: var(--accent); }\n#starline-menu .mcb.on .mcbx > b { border-color: var(--acc112); }\n#starline-menu .mcb.on .mcbx .ico { opacity: 1; }\n\n/* list rows (player list / inventory / scripts / configs ...) */\n#starline-menu .box { position: absolute; border-radius: 2.5px; }\n#starline-menu .box.stroke::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--bc, var(--brd)); }\n\n/* ------------------------------------------------------------------ popups */\n#starline-menu .pop {\n  position: absolute; border-radius: 4px; z-index: 10; isolation: isolate;\n  background: color-mix(in srgb, var(--win), #181a22 15%);\n  box-shadow: inset 0 0 0 1px var(--brd118), var(--shadow);\n}\n#starline-menu .pop.anim { animation: starline-popin .085s linear; }\n@keyframes starline-popin { from { opacity: 0; } to { opacity: 1; } }\n#starline-menu .pl { position: absolute; height: 1px; background: var(--brd); }\n#starline-menu .acc-t { color: var(--accent); }\n\n#starline-menu .sv, #starline-menu .hue, #starline-menu .alp { position: absolute; }\n#starline-menu .sv { background-image: linear-gradient(to bottom, rgba(0,0,0,0), #000), linear-gradient(to right, #fff, rgba(255,255,255,0)); }\n#starline-menu .hue { background: linear-gradient(to bottom, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }\n#starline-menu .alp { background-color: #22242a;\n       background-image: conic-gradient(transparent 0 25%, #363942 0 50%, transparent 0 75%, #363942 0);\n       background-size: 12px 12px; }\n#starline-menu .alp > i { position: absolute; inset: 0; }\n#starline-menu .sv::after, #starline-menu .hue::after, #starline-menu .alp::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--brd); }\n#starline-menu .mk { position: absolute; left: -1px; right: -1px; height: 4px; border: 1.2px solid #fff; z-index: 1; }\n\n#starline-menu .preset { position: absolute; border-radius: 3px; }\n#starline-menu .preset::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--pb); }\n#starline-menu .live .preset:hover::after { border: 1.3px solid var(--pa); }\n#starline-menu .preset > i { position: absolute; left: 3px; right: 3px; top: 3px; height: 8px; border-radius: 2px; }\n\n#starline-menu .hovrow { position: absolute; border-radius: 2.5px; }\n#starline-menu .live .hovrow:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }\n#starline-menu .live .hovrow.s16:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }\n#starline-menu .hovrow .nm { color: var(--text); }\n#starline-menu .live .hovrow:hover .nm { color: #fff; }\n#starline-menu .hovrow .psw { position: absolute; border-radius: 2.5px; }\n#starline-menu .hovrow .psw::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); }\n#starline-menu .live .hovrow:hover .psw::after { border-color: #fff; }\n\n#starline-menu .ddi { position: absolute; border-radius: 2.5px; }\n#starline-menu .ddi .nm { color: var(--text); }\n#starline-menu .live .ddi:hover { background: color-mix(in srgb, var(--win), var(--brd) 65%); }\n#starline-menu .live .ddi:hover .nm { color: #fff; }\n#starline-menu .ddi.sel, #starline-menu .live .ddi.sel:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }\n#starline-menu .ddi.sel .nm, #starline-menu .live .ddi.sel:hover .nm { color: var(--accent); }\n\n/* player list / inventory hover fills */\n#starline-menu .plr { position: absolute; border-radius: 2.5px; }\n#starline-menu .live .plr:hover { background: color-mix(in srgb, var(--grp), var(--brd) 45%); }\n\n#starline-menu .inv { position: absolute; border-radius: 2.5px; background: color-mix(in srgb, var(--grp), var(--win) 50%); }\n#starline-menu .live .inv:hover { background: color-mix(in srgb, var(--grp), var(--brd) 55%); }\n#starline-menu .inv.sel, #starline-menu .live .inv.sel:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }\n#starline-menu .inv.sel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }\n#starline-menu .inv .nm { color: var(--text); }\n#starline-menu .inv.sel .nm { color: #fff; }\n\n#starline-menu .cfr { position: absolute; border-radius: 2.5px; background: var(--grp); }\n#starline-menu .live .cfr:hover { background: color-mix(in srgb, var(--win), var(--brd) 55%); }\n#starline-menu .cfr.sel, #starline-menu .live .cfr.sel:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }\n#starline-menu .cfr.sel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }\n#starline-menu .cfr .nm { color: var(--text); }\n#starline-menu .cfr.sel .nm { color: var(--accent); }\n\n/* ------------------------------------------------------------------ toast / hint */\n#starline-menu .toast {\n  position: absolute; height: 28px; line-height: 28px; padding: 0 16px 0 12px; white-space: pre;\n  border-radius: 3px; background: var(--win); color: var(--text);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent), var(--shadow);\n  pointer-events: none; z-index: 11;\n}\n#starline-menu .toast::before { content: ''; position: absolute; left: 1px; top: 4px; width: 2px; height: 20px; background: var(--accent); }\n#starline-menu .hint { position: absolute; left: 14px; height: 18px; line-height: 18px; white-space: pre;\n        color: rgba(110,116,136,.55); opacity: 0; transition: opacity .1s; pointer-events: none; }\n#starline-menu .hint.show { opacity: 1; transition-delay: .2s; }\n\n#starline-menu .win, #starline-menu .pop { pointer-events: auto; }\n#starline-menu :focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }\n#starline-menu :disabled, #starline-menu [aria-disabled=\"true\"] { opacity: .4; cursor: not-allowed; }\n#starline-menu .sl-status, #starline-menu .sl-note { color: var(--dim); font-size: 10.5px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; }\n#starline-menu .sl-alert, #starline-menu .sl-error { color: #e7aaa8; font-size: 10.5px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; }\n#starline-menu .sl-readiness { color: var(--accent); }\n#starline-menu button.tab, #starline-menu button.help { background: none; border: 0; font: inherit; padding: 0; }\n#starline-menu .sl-panel { position: absolute; inset: 0; }\n#starline-menu .sl-preference-list { position: absolute; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brd) var(--grp); }\n#starline-menu .sl-bind-row { position: relative; width: 304px; height: 24px; margin-bottom: 3px; background: color-mix(in srgb, var(--win), var(--brd) 25%); }\n#starline-menu .sl-preference-status { position: absolute; line-height: 15px; color: var(--dim); white-space: normal; overflow-wrap: anywhere; max-height: 72px; overflow-y: auto; }\n#starline-menu .sl-config-form { position: absolute; }\n#starline-menu .sl-config-form input[type=\"text\"] { position: absolute; left: 0; top: 0; width: 192px; height: 24px; padding: 0 6px; }\n#starline-menu .sl-config-row { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; height: 24px; padding: 0 8px; margin-bottom: 3px; text-align: left; }\n#starline-menu .sl-config-active { color: var(--accent); }\n#starline-menu .sl-status { position: absolute; bottom: 7px; }\n#starline-menu .sl-note { line-height: 15px; }\n#starline-menu .sl-alert { position: absolute; top: 470px; }\n#starline-menu input[type=\"text\"], #starline-menu input[type=\"number\"] {\n  box-sizing: border-box; min-width: 0; height: 23px; padding: 2px 6px;\n  border: 1px solid var(--brd); border-radius: 2.5px;\n  background: color-mix(in srgb, var(--grp), var(--brd) 35%);\n  font: 11.5px var(--mono); color: var(--text); user-select: text; -webkit-user-select: text;\n}\n#starline-menu .sl-exact input, #starline-menu input.sl-exact {\n  width: 100%; height: 15px; padding: 0; border: 0; background: transparent;\n  text-align: right; font: inherit; color: inherit; pointer-events: auto;\n  appearance: textfield; -moz-appearance: textfield;\n}\n#starline-menu .sl-exact input::-webkit-inner-spin-button,\n#starline-menu .sl-exact input::-webkit-outer-spin-button,\n#starline-menu input.sl-exact::-webkit-inner-spin-button,\n#starline-menu input.sl-exact::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }\n#starline-menu .sl-pair { display: flex; gap: 6px; align-items: center; min-width: 0; }\n#starline-menu .sl-friend-form { position: absolute; left: 11px; top: 31px; right: 11px; }\n#starline-menu .sl-friend-form > label { display: block; font-size: 11.5px; margin-bottom: 6px; }\n#starline-menu .sl-friend-form input { flex: 1; width: 100%; }\n#starline-menu .sl-list { list-style: none; padding: 0; margin-top: 8px; max-height: 210px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brd) var(--grp); }\n#starline-menu .sl-friend-row { display: flex; align-items: center; gap: 8px; padding: 5px 2px; min-height: 30px; border-bottom: 1px solid var(--brd); font-size: 11.5px; }\n#starline-menu .sl-friend-row:hover { background: color-mix(in srgb, var(--grp), var(--brd) 45%); }\n#starline-menu .sl-friend-row[data-friend=\"true\"] .sl-name,\n#starline-menu button[data-player-action=\"friend\"][aria-pressed=\"true\"] { color: #4da3ff; }\n#starline-menu .sl-friend-row[data-priority=\"true\"] .sl-name,\n#starline-menu button[data-player-action=\"priority\"][aria-pressed=\"true\"] { color: #ff5269; }\n#starline-menu .sl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#starline-menu .sl-friend-form button, #starline-menu .sl-friend-row button {\n  position: relative; flex: none; padding: 2px 6px; height: 23px; border: 1px solid var(--brd); border-radius: 3px;\n  background: color-mix(in srgb, var(--win), var(--brd) 42%); font-size: 11.5px; color: var(--text); text-align: center;\n}\n#starline-menu .sl-friend-form button:hover, #starline-menu .sl-friend-row button:hover { background: color-mix(in srgb, var(--win), var(--brd) 85%); border-color: color-mix(in srgb, var(--brd), var(--accent) 65%); }\n";
+const STARLINE_MENU_CSS = "#starline-menu {\n  all: initial;\n  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;\n  margin: 0; padding: 0; border: 0; background: transparent; overflow: visible;\n  z-index: 2147483647; pointer-events: none; isolation: isolate;\n  font-size: 16px; font-weight: 400; line-height: normal; text-align: left;\n  letter-spacing: normal; text-transform: none; color-scheme: dark;\n}\n#starline-menu[hidden], #starline-menu [hidden] { display: none !important; }\n#starline-menu::backdrop { background: transparent; pointer-events: none; }\n#starline-menu :where(div, span, i, b, button, input, select, form, label, ul, li, p, h2) { all: unset; box-sizing: border-box; }\n#starline-menu :where(div, form, ul, li, p, h2) { display: block; }\n#starline-menu :where(button, input, select) { font: inherit; color: inherit; }\n/* Consolas metric-compatible fallback for macOS / Linux:\n   Consolas advance = 0.55em, most other monos = 0.60em -> shrink to match widths 1:1 */\n@font-face {\n  font-family: \"Starline Consolas Fallback\";\n  src: local(\"Menlo\"), local(\"Monaco\"), local(\"DejaVu Sans Mono\"), local(\"Liberation Mono\"),\n       local(\"Cascadia Mono\"), local(\"Courier New\");\n  size-adjust: 91.6%;\n}\n@font-face {\n  font-family: \"Starline Consolas Fallback\";\n  font-weight: 700;\n  src: local(\"Menlo Bold\"), local(\"DejaVu Sans Mono Bold\"), local(\"Liberation Mono Bold\"), local(\"Courier New Bold\");\n  size-adjust: 91.6%;\n}\n\n/* Geometry uses the original menu's logical pixels. */\n#starline-menu {\n  --accent: rgb(144,154,206);\n  --win: #111214;\n  --grp: #0f1012;\n  --brd: #21232c;\n  --text: #d2d4db;\n\n  --text76: #a0a1a6; --text80: #a8a9af; --text90: #bdbfc5; --text92: #c1c3c9;\n  --acc82: #767ea9; --acc86: #7c84b1; --acc90: #828bb9; --acc104: #969fd6;\n  --acc106: #99a3da; --acc108: #9ba6de; --acc112: #a1ace6; --brd118: #272934;\n\n  --dim: color-mix(in srgb, var(--win), var(--text) 52%);\n  --band: color-mix(in srgb, var(--win), #fff 1.5%);\n  --mono: Consolas, \"Starline Consolas Fallback\", monospace;\n  --shadow: 0 1px 3px rgba(0,0,0,.30), 0 8px 12px -2px rgba(0,0,0,.42);\n  --tr: .12s ease-out;\n}\n\n#starline-menu * { box-sizing: border-box; margin: 0; padding: 0; }\n#starline-menu {\n  font-family: var(--mono);\n  -webkit-font-smoothing: antialiased;\n  -moz-osx-font-smoothing: grayscale;\n  user-select: none; -webkit-user-select: none;\n  cursor: default;\n  color: var(--text);\n}\n#starline-menu #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }\n\n/* fonts (Renderer::initFactories) */\n#starline-menu .m10 { font-size: 10.5px; }\n#starline-menu .m11 { font-size: 11.5px; }\n#starline-menu .m12 { font-size: 12.5px; }\n#starline-menu .m12b { font-size: 12.5px; font-weight: 700; }\n#starline-menu .m13 { font-size: 14px; font-weight: 600; }\n\n#starline-menu .t { position: absolute; white-space: pre; overflow: hidden; pointer-events: none; }\n#starline-menu *::before, #starline-menu *::after { pointer-events: none; }\n#starline-menu .ell { text-overflow: ellipsis; }\n#starline-menu .ico { position: absolute; overflow: visible; pointer-events: none; }\n\n/* ------------------------------------------------------------------ window */\n#starline-menu .win {\n  position: absolute; width: 660px; height: 462px;\n  border-radius: 5px; background: var(--win);\n  box-shadow: inset 0 0 0 1px var(--brd), var(--shadow);\n  transition: opacity .2s ease-out;\n  isolation: isolate;\n}\n#starline-menu .win.hidden { opacity: 0; pointer-events: none; }\n#starline-menu .band { position: absolute; left: 1px; width: 658px; background: var(--band); }\n#starline-menu .band.head { top: 1px; height: 53px; border-radius: 4px 4px 0 0; }\n#starline-menu .band.foot { top: 428px; height: 33px; border-radius: 0 0 4px 4px; }\n#starline-menu .hl { position: absolute; left: 1px; width: 658px; height: 1px; background: color-mix(in srgb, var(--win), var(--brd) 85%); }\n#starline-menu .vl { position: absolute; left: 102px; top: 1px; width: 1px; height: 53px; background: color-mix(in srgb, var(--win), var(--brd) 85%); }\n\n/* main tabs */\n#starline-menu .tab { position: absolute; top: 4px; width: 63px; height: 48px; color: var(--dim); transition: color var(--tr); }\n#starline-menu .tab.active { color: var(--accent); }\n#starline-menu .live .tab:not(.active):hover {\n  color: color-mix(in srgb, color-mix(in srgb, var(--dim), var(--accent) 35.75%), #fff 45%);\n}\n\n/* glow underline (Renderer::drawGlowLineH) */\n#starline-menu .glow { position: absolute; width: 0; height: 0; pointer-events: none; }\n#starline-menu .glow.anim { transition: left .24s cubic-bezier(.22,.8,.3,1); }\n#starline-menu .glow::before, #starline-menu .glow::after { content: ''; position: absolute; }\n#starline-menu .glow::before {\n  left: calc(var(--hw) * -1); width: calc(var(--hw) * 2); top: -.6px; height: 1.2px;\n  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 95%, transparent), transparent);\n}\n#starline-menu .glow::after {\n  left: calc(var(--hw) * -.85); width: calc(var(--hw) * 1.7); top: -2px; height: 4px;\n  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 18%, transparent), transparent);\n}\n\n/* top-right utility icons */\n#starline-menu .ub { position: absolute; width: 22px; height: 24px; color: var(--dim); }\n#starline-menu .live .ub:hover, #starline-menu .ub.on { color: var(--accent); }\n#starline-menu .help { position: absolute; width: 26px; height: 26px; }\n#starline-menu .help i {\n  position: absolute; left: .5px; top: .5px; width: 25px; height: 25px; border-radius: 50%;\n  background: color-mix(in srgb, var(--accent), #4e5a7a 45%);\n}\n#starline-menu .live .help:hover i { background: var(--accent); }\n#starline-menu .help .t { color: #13151b; }\n\n/* sub tabs */\n#starline-menu .sub { position: absolute; top: 428px; width: 165px; height: 34px; line-height: 34px; text-align: center;\n       color: color-mix(in srgb, var(--win), var(--text) 45%); white-space: pre; overflow: hidden; }\n#starline-menu .live .sub:hover { color: var(--text); }\n#starline-menu .sub.on, #starline-menu .live .sub.on:hover { color: var(--accent); }\n\n#starline-menu .body { position: absolute; left: 10px; top: 64px; width: 640px; height: 354px; overflow: hidden; }\n\n/* ------------------------------------------------------------------ groupbox */\n#starline-menu .gb { position: absolute; border-radius: 3px; background: var(--grp);\n      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--grp), var(--brd) 78%); }\n#starline-menu .gb-t { color: color-mix(in srgb, var(--grp), var(--text) 44%); }\n#starline-menu .gb-s { position: absolute; left: 1px; right: 1px; top: 25px; height: 1px; background: color-mix(in srgb, var(--grp), var(--brd) 62%); }\n\n#starline-menu .row { position: absolute; }\n\n/* checkbox row */\n#starline-menu .cb-lbl { position: absolute; left: 0; top: 0; height: 20.5px; display: flex; align-items: center;\n          white-space: pre; overflow: hidden; font-size: 12.5px; color: var(--text76); transition: color var(--tr); }\n#starline-menu .cbr.on .cb-lbl { color: var(--text); }\n#starline-menu .live .cbr:hover .cb-lbl { color: color-mix(in srgb, var(--text76), #f6f7fb 72%); }\n#starline-menu .live .cbr.on:hover .cb-lbl { color: color-mix(in srgb, var(--text), #f6f7fb 72%); }\n#starline-menu .chev { position: relative; flex: none; width: 16px; height: 20.5px; margin-left: 3px; color: color-mix(in srgb, var(--grp), var(--text) 42%); }\n#starline-menu .live .chev:hover { color: var(--accent); }\n\n#starline-menu .cbx { position: absolute; right: 0; top: 3px; width: 13px; height: 13px; border-radius: 2.5px;\n       background: color-mix(in srgb, var(--grp), var(--brd) 45%); transition: background-color var(--tr); }\n#starline-menu .live .cbr:hover .cbx { background: color-mix(in srgb, var(--grp), var(--brd) 90%); }\n#starline-menu .cbx > i { position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity var(--tr);\n           background: linear-gradient(var(--acc106), var(--acc90)); }\n#starline-menu .cbx > b { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); transition: border-color var(--tr); }\n#starline-menu .cbx .ico { color: #111217; opacity: 0; transition: opacity var(--tr); z-index: 1; }\n#starline-menu .cbr.on .cbx > i, #starline-menu .cbr.on .cbx .ico { opacity: 1; }\n#starline-menu .cbr.on .cbx > b { border-color: var(--acc112); }\n\n#starline-menu .sw { position: absolute; right: 18px; top: 3px; width: 13px; height: 13px; border-radius: 2px; }\n#starline-menu .sw::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); }\n#starline-menu .live .sw:hover::after { border-color: rgba(255,255,255,.8); }\n\n#starline-menu .bind { position: absolute; top: 2px; height: 16.5px; line-height: 16.5px; min-width: 22px; padding: 0 3px;\n        text-align: center; white-space: pre; border-radius: 2px; opacity: 0;\n        color: color-mix(in srgb, var(--grp), var(--text) 48%); transition: opacity var(--tr); }\n#starline-menu .live .cbr:hover .bind { opacity: .85; }\n#starline-menu .bind.bound, #starline-menu .live .cbr:hover .bind.bound { opacity: 1; }\n#starline-menu .bind:focus-visible { opacity: 1; }\n#starline-menu .bind { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }\n#starline-menu .bind.act { color: var(--accent); }\n#starline-menu .live .bind:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }\n#starline-menu .live .bind:not(.act):hover { color: #fff; }\n\n/* multi-select row */\n#starline-menu .msr { display: flex; height: 20.5px; line-height: 20.5px; white-space: pre; }\n#starline-menu .msr .l { flex: none; font-size: 12.5px; color: var(--text); transition: color var(--tr); }\n#starline-menu .msr .v { flex: 1; min-width: 0; margin-left: 10px; overflow: hidden; font-size: 11.5px;\n          color: color-mix(in srgb, var(--grp), var(--text) 50%); transition: color var(--tr); }\n#starline-menu .msr::after { content: ''; position: absolute; right: -2px; top: 0; width: 24px; height: 100%;\n              background: linear-gradient(90deg, color-mix(in srgb, var(--grp) 0%, transparent), var(--grp)); }\n#starline-menu .live .msr:hover .l { color: color-mix(in srgb, var(--text), #fff 75%); }\n#starline-menu .live .msr:hover .v { color: var(--text); }\n\n/* dropdown row */\n#starline-menu .ddr .l { position: absolute; left: 0; top: 0; height: 23px; line-height: 23px; white-space: pre; overflow: hidden;\n          font-size: 12.5px; color: var(--text92); transition: color var(--tr); }\n#starline-menu .live .ddr:hover .l { color: color-mix(in srgb, var(--text92), #fff 70%); }\n#starline-menu .ddr .bx { position: absolute; top: 2px; height: 19px; border-radius: 2.5px;\n           background: color-mix(in srgb, var(--grp), var(--brd) 35%); transition: background-color var(--tr); }\n#starline-menu .ddr .bx::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); }\n#starline-menu .live .ddr:hover .bx { background: color-mix(in srgb, var(--grp), var(--brd) 75%); }\n#starline-menu .ddr .bx .v { left: 6px; top: 0; height: 19px; line-height: 19px; font-size: 11.5px; color: var(--text); }\n#starline-menu .ddr .bx .ico { color: color-mix(in srgb, var(--grp), var(--text) 50%); }\n\n/* slider row */\n#starline-menu .slr .l { position: absolute; left: 0; top: 0; height: 15px; line-height: 15px; white-space: pre; overflow: hidden;\n          font-size: 11.5px; color: var(--text92); transition: color var(--tr); }\n#starline-menu .slr .vv { position: absolute; top: 0; height: 15px; line-height: 15px; white-space: pre; overflow: hidden; text-align: right;\n           font-size: 11.5px; color: color-mix(in srgb, var(--grp), var(--text) 60%); transition: color var(--tr); }\n#starline-menu .slr .trk { position: absolute; left: 0; top: 18px; height: 4px; border-radius: 2px;\n            background: color-mix(in srgb, var(--grp), var(--brd) 55%); }\n#starline-menu .slr .fil { position: absolute; left: 0; top: 0; height: 4px; border-radius: 2px;\n            background: linear-gradient(90deg, var(--acc86), var(--acc108)); }\n#starline-menu .slr .knob { position: absolute; top: 20px; width: 8px; height: 8px; border-radius: 50%;\n             background: #e8ebf4; border: 1px solid var(--accent);\n             transform: translate(-50%, -50%); transition: transform var(--tr); }\n#starline-menu .slr .hit { position: absolute; left: -2px; top: 11px; height: 16px; }\n#starline-menu .live .slr.hov .l, #starline-menu .slr.act .l { color: color-mix(in srgb, var(--text92), #fff 70%); }\n#starline-menu .live .slr.hov .vv, #starline-menu .slr.act .vv { color: color-mix(in srgb, color-mix(in srgb, var(--grp), var(--text) 60%), var(--accent) 85%); }\n#starline-menu .live .slr.hov .knob, #starline-menu .slr.act .knob { transform: translate(-50%, -50%) scale(1.3); }\n\n/* action button */\n#starline-menu .btn { position: absolute; border-radius: 3px; text-align: center; white-space: pre; overflow: hidden;\n       background: color-mix(in srgb, var(--win), var(--brd) 42%); color: var(--text);\n       transition: background-color .1s ease-out, color .1s ease-out; }\n#starline-menu .btn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd);\n              transition: border-color .1s ease-out; }\n#starline-menu .live .btn:hover { background: color-mix(in srgb, var(--win), var(--brd) 85%); color: color-mix(in srgb, var(--text), #fff 70%); }\n#starline-menu .live .btn:hover::after { border-color: color-mix(in srgb, var(--brd), var(--accent) 65%); }\n#starline-menu .btn.acc, #starline-menu .live .btn.acc:hover { color: #101116; }\n#starline-menu .btn.acc { background: var(--acc82); }\n#starline-menu .live .btn.acc:hover { background: var(--acc104); }\n#starline-menu .btn.acc::after, #starline-menu .live .btn.acc:hover::after { border-color: var(--acc112); }\n\n/* mini checkbox (popups) */\n#starline-menu .mcb .l { color: var(--text90); transition: color var(--tr); }\n#starline-menu .mcb.on .l { color: color-mix(in srgb, var(--text90), #fff 15%); }\n#starline-menu .live .mcb:hover .l { color: color-mix(in srgb, var(--text90), #fff 75%); }\n#starline-menu .live .mcb.on:hover .l { color: color-mix(in srgb, var(--text90), #fff 90%); }\n#starline-menu .mcbx { position: absolute; right: 0; width: 13px; height: 13px; border-radius: 2.5px;\n        background: color-mix(in srgb, var(--win), var(--brd) 45%); transition: background-color var(--tr); }\n#starline-menu .mcbx > b { position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); transition: border-color var(--tr); }\n#starline-menu .mcbx .ico { color: #121318; opacity: 0; transition: opacity var(--tr); }\n#starline-menu .live .mcb:hover .mcbx { background: color-mix(in srgb, var(--win), var(--brd) 85%); }\n#starline-menu .mcb.on .mcbx, #starline-menu .live .mcb.on:hover .mcbx { background: var(--accent); }\n#starline-menu .mcb.on .mcbx > b { border-color: var(--acc112); }\n#starline-menu .mcb.on .mcbx .ico { opacity: 1; }\n\n/* list rows (player list / inventory / scripts ...) */\n#starline-menu .box { position: absolute; border-radius: 2.5px; }\n#starline-menu .box.stroke::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--bc, var(--brd)); }\n\n/* ------------------------------------------------------------------ popups */\n#starline-menu .pop {\n  position: absolute; border-radius: 4px; z-index: 10; isolation: isolate;\n  background: color-mix(in srgb, var(--win), #181a22 15%);\n  box-shadow: inset 0 0 0 1px var(--brd118), var(--shadow);\n}\n#starline-menu .pop.anim { animation: starline-popin .085s linear; }\n@keyframes starline-popin { from { opacity: 0; } to { opacity: 1; } }\n#starline-menu .pl { position: absolute; height: 1px; background: var(--brd); }\n#starline-menu .acc-t { color: var(--accent); }\n\n#starline-menu .sv, #starline-menu .hue, #starline-menu .alp { position: absolute; }\n#starline-menu .sv { background-image: linear-gradient(to bottom, rgba(0,0,0,0), #000), linear-gradient(to right, #fff, rgba(255,255,255,0)); }\n#starline-menu .hue { background: linear-gradient(to bottom, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }\n#starline-menu .alp { background-color: #22242a;\n       background-image: conic-gradient(transparent 0 25%, #363942 0 50%, transparent 0 75%, #363942 0);\n       background-size: 12px 12px; }\n#starline-menu .alp > i { position: absolute; inset: 0; }\n#starline-menu .sv::after, #starline-menu .hue::after, #starline-menu .alp::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--brd); }\n#starline-menu .mk { position: absolute; left: -1px; right: -1px; height: 4px; border: 1.2px solid #fff; z-index: 1; }\n\n#starline-menu .preset { position: absolute; border-radius: 3px; }\n#starline-menu .preset::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--pb); }\n#starline-menu .live .preset:hover::after { border: 1.3px solid var(--pa); }\n#starline-menu .preset > i { position: absolute; left: 3px; right: 3px; top: 3px; height: 8px; border-radius: 2px; }\n\n#starline-menu .hovrow { position: absolute; border-radius: 2.5px; }\n#starline-menu .live .hovrow:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }\n#starline-menu .live .hovrow.s16:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }\n#starline-menu .hovrow .nm { color: var(--text); }\n#starline-menu .live .hovrow:hover .nm { color: #fff; }\n#starline-menu .hovrow .psw { position: absolute; border-radius: 2.5px; }\n#starline-menu .hovrow .psw::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--brd); }\n#starline-menu .live .hovrow:hover .psw::after { border-color: #fff; }\n\n#starline-menu .ddi { position: absolute; border-radius: 2.5px; }\n#starline-menu .ddi .nm { color: var(--text); }\n#starline-menu .live .ddi:hover { background: color-mix(in srgb, var(--win), var(--brd) 65%); }\n#starline-menu .live .ddi:hover .nm { color: #fff; }\n#starline-menu .ddi.sel, #starline-menu .live .ddi.sel:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }\n#starline-menu .ddi.sel .nm, #starline-menu .live .ddi.sel:hover .nm { color: var(--accent); }\n\n/* player list / inventory hover fills */\n#starline-menu .plr { position: absolute; border-radius: 2.5px; }\n#starline-menu .live .plr:hover { background: color-mix(in srgb, var(--grp), var(--brd) 45%); }\n\n#starline-menu .inv { position: absolute; border-radius: 2.5px; background: color-mix(in srgb, var(--grp), var(--win) 50%); }\n#starline-menu .live .inv:hover { background: color-mix(in srgb, var(--grp), var(--brd) 55%); }\n#starline-menu .inv.sel, #starline-menu .live .inv.sel:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }\n#starline-menu .inv.sel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }\n#starline-menu .inv .nm { color: var(--text); }\n#starline-menu .inv.sel .nm { color: #fff; }\n\n\n/* ------------------------------------------------------------------ toast / hint */\n#starline-menu .toast {\n  position: absolute; height: 28px; line-height: 28px; padding: 0 16px 0 12px; white-space: pre;\n  border-radius: 3px; background: var(--win); color: var(--text);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent), var(--shadow);\n  pointer-events: none; z-index: 11;\n}\n#starline-menu .toast::before { content: ''; position: absolute; left: 1px; top: 4px; width: 2px; height: 20px; background: var(--accent); }\n#starline-menu .hint { position: absolute; left: 14px; height: 18px; line-height: 18px; white-space: pre;\n        color: rgba(110,116,136,.55); opacity: 0; transition: opacity .1s; pointer-events: none; }\n#starline-menu .hint.show { opacity: 1; transition-delay: .2s; }\n\n#starline-menu .win, #starline-menu .pop { pointer-events: auto; }\n#starline-menu :focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }\n#starline-menu :disabled, #starline-menu [aria-disabled=\"true\"] { opacity: .4; cursor: not-allowed; }\n#starline-menu .sl-status, #starline-menu .sl-note { color: var(--dim); font-size: 10.5px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; }\n#starline-menu .sl-alert, #starline-menu .sl-error { color: #e7aaa8; font-size: 10.5px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; }\n#starline-menu .sl-readiness { color: var(--accent); }\n#starline-menu button.tab, #starline-menu button.help { background: none; border: 0; font: inherit; padding: 0; }\n#starline-menu .sl-panel { position: absolute; inset: 0; }\n#starline-menu .sl-preference-list { position: absolute; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brd) var(--grp); }\n#starline-menu .sl-bind-row { position: relative; width: 304px; height: 24px; margin-bottom: 3px; background: color-mix(in srgb, var(--win), var(--brd) 25%); }\n#starline-menu .sl-preference-status { position: absolute; line-height: 15px; color: var(--dim); white-space: normal; overflow-wrap: anywhere; max-height: 72px; overflow-y: auto; }\n#starline-menu .sl-status { position: absolute; bottom: 7px; }\n#starline-menu .sl-note { line-height: 15px; }\n#starline-menu .sl-alert { position: absolute; top: 470px; }\n#starline-menu input[type=\"text\"], #starline-menu input[type=\"number\"] {\n  box-sizing: border-box; min-width: 0; height: 23px; padding: 2px 6px;\n  border: 1px solid var(--brd); border-radius: 2.5px;\n  background: color-mix(in srgb, var(--grp), var(--brd) 35%);\n  font: 11.5px var(--mono); color: var(--text); user-select: text; -webkit-user-select: text;\n}\n#starline-menu .sl-exact input, #starline-menu input.sl-exact {\n  width: 100%; height: 15px; padding: 0; border: 0; background: transparent;\n  text-align: right; font: inherit; color: inherit; pointer-events: auto;\n  appearance: textfield; -moz-appearance: textfield;\n}\n#starline-menu .sl-exact input::-webkit-inner-spin-button,\n#starline-menu .sl-exact input::-webkit-outer-spin-button,\n#starline-menu input.sl-exact::-webkit-inner-spin-button,\n#starline-menu input.sl-exact::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }\n#starline-menu .sl-pair { display: flex; gap: 6px; align-items: center; min-width: 0; }\n#starline-menu .sl-friend-form { position: absolute; left: 11px; top: 31px; right: 11px; }\n#starline-menu .sl-friend-form > label { display: block; font-size: 11.5px; margin-bottom: 6px; }\n#starline-menu .sl-friend-form input { flex: 1; width: 100%; }\n#starline-menu .sl-list { list-style: none; padding: 0; margin-top: 8px; max-height: 210px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brd) var(--grp); }\n#starline-menu .sl-friend-row { display: flex; align-items: center; gap: 8px; padding: 5px 2px; min-height: 30px; border-bottom: 1px solid var(--brd); font-size: 11.5px; }\n#starline-menu .sl-friend-row:hover { background: color-mix(in srgb, var(--grp), var(--brd) 45%); }\n#starline-menu .sl-friend-row[data-friend=\"true\"] .sl-name,\n#starline-menu button[data-player-action=\"friend\"][aria-pressed=\"true\"] { color: #4da3ff; }\n#starline-menu .sl-friend-row[data-priority=\"true\"] .sl-name,\n#starline-menu button[data-player-action=\"priority\"][aria-pressed=\"true\"] { color: #ff5269; }\n#starline-menu .sl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#starline-menu .sl-friend-form button, #starline-menu .sl-friend-row button {\n  position: relative; flex: none; padding: 2px 6px; height: 23px; border: 1px solid var(--brd); border-radius: 3px;\n  background: color-mix(in srgb, var(--win), var(--brd) 42%); font-size: 11.5px; color: var(--text); text-align: center;\n}\n#starline-menu .sl-friend-form button:hover, #starline-menu .sl-friend-row button:hover { background: color-mix(in srgb, var(--win), var(--brd) 85%); border-color: color-mix(in srgb, var(--brd), var(--accent) 65%); }\n";
 
 const BUILD = 'ce6ab76ecd2b060b44d20e72d4318b9e.wasm.br';
 const LEGIT_DEFAULTS = Object.freeze({ aim: false, silent: false, trigger: false, autoScope: false, autoStop: false,
@@ -300,6 +300,17 @@ function validatePose(settings) {
 }
 
 const ADS_DEFAULTS = Object.freeze({ enabled: true });
+const RESPAWN_DEFAULTS = Object.freeze({ instant: false, auto: false });
+const FIRING_DEFAULTS = Object.freeze({
+    rapidFire: false, fireMultiplier: 2, noSpread: false,
+    noRecoil: false, instantReload: false, noWeaponSway: false, noLandingShake: false,
+});
+const FIRE_MULTIPLIER = Object.freeze({ min: 2, max: 10, step: 1 });
+const aspectRatios = Object.freeze({
+    Native: 0, '5:4': 5 / 4, '4:3': 4 / 3, '3:2': 3 / 2,
+    '16:10': 16 / 10, '16:9': 16 / 9, '21:9': 21 / 9, '32:9': 32 / 9,
+});
+const aspectPresets = Object.keys(aspectRatios);
 
 function patchStarlineWasm(source) {
     function uleb(n) {
@@ -347,6 +358,16 @@ function patchStarlineWasm(source) {
     // Apply the default before Unity requests its first banner.
     globals.push(0x7f, 1, 0x41, Number(ADS_DEFAULTS.enabled), 0x0b, ...zeroI32);
     names.push('slHideAds', 'slRefreshBanners');
+    const instantRespawn = 4 + names.length, autoRespawn = instantRespawn + 1;
+    globals.push(...zeroI32, ...zeroI32);
+    names.push('slInstantRespawn', 'slAutoRespawn');
+    const fireMultiplier = 4 + names.length, noSpread = fireMultiplier + 1;
+    globals.push(0x7f, 1, 0x41, 1, 0x0b, ...zeroI32);
+    names.push('slFireMultiplier', 'slNoSpread');
+    const noRecoil = 4 + names.length, instantReload = noRecoil + 1;
+    const noWeaponSway = noRecoil + 2, noLandingShake = noRecoil + 3;
+    globals.push(...zeroI32, ...zeroI32, ...zeroI32, ...zeroI32);
+    names.push('slNoRecoil', 'slInstantReload', 'slNoWeaponSway', 'slNoLandingShake');
     
     const exports = names.flatMap((name, index) => [
         name.length, ...new TextEncoder().encode(name), 3, 4 + index,
@@ -354,6 +375,26 @@ function patchStarlineWasm(source) {
     edits.push([162597, 2, [...uleb(14 + globals.length), 4 + names.length]], [162612, 0, globals],
         [162613, 4, [...uleb(12070 + exports.length), ...uleb(580 + names.length)]],
         [174685, 0, exports]);
+
+    // Keep the button countdown, click guard and FastRespawn guard in sync.
+    // Select between the original f32 delay already on the stack and zero.
+    const respawnDelay = [0x43, 0, 0, 0, 0, 0x23, instantRespawn, 0x45, 0x1b];
+    body(24177863, 612, [[129, 0, respawnDelay]]); // BackInCanvas.Update
+    body(24178477, 160, [[67, 0, respawnDelay]]);  // BackInCanvas.RespawnButtonPressed
+    body(24342402, 186, [[66, 0, respawnDelay]]);  // DeadCamera.FastRespawn
+
+    // DeadCamera.Update: use the same two entry points as the button and Space.
+    // Leave canLock, the one-shot flag, coroutine cleanup and transition to Unity.
+    body(24342590, 1568, [[79, 0, [
+        0x23, autoRespawn, 0x04, 0x40,
+        0x20, 0, 0x2d, 0, 52, 0x0d, 1, // already respawned
+        0x20, 0, 0x28, 2, 40, 0x45, 0x0d, 1, // no currentBackInCanvas
+        0x41, 0, 0x10, ...uleb(76414), 0x04, 0x40, // RESPAWN_BUTTON_ONLY
+        0x20, 0, 0x28, 2, 40, 0x41, 0, 0x10, ...uleb(75945),
+        0x05,
+        0x20, 0, 0x41, 0, 0x10, ...uleb(76417),
+        0x0b, 0x0c, 1, 0x0b, // skip only the manual input block
+    ]]]);
 
     // SdkManager: choose the normal no-ad path BEFORE ShowAd pauses gameplay.
     // Do not touch user-initiated rewarded ads or their completion callbacks.
@@ -428,15 +469,38 @@ function patchStarlineWasm(source) {
     // ground friction, gravity and collisions; no key or velocity is overwritten.
     body(24083378, 526, [[5, 0, [0x20, 0, 0x23, 12, 0x46, 0x0d, 0]]]);
 
-    // Shooter.Shoot (74313): replace only the temporary forward vector at
-    // frame +784, after Transform.forward and before spread and pellet copies.
-    body(23605332, 9957, [[2681, 0, [
-        0x20, 0, 0x23, 7, 0x46, 0x04, 0x40, // if (this == slShooter)
-        0x20, 2, 0x23, 8, 0x38, 2, ...uleb(784),
-        0x20, 2, 0x23, 9, 0x38, 2, ...uleb(788),
-        0x20, 2, 0x23, 10, 0x38, 2, ...uleb(792),
-        0x0b,
-    ]]]);
+    // RecoilFire: omit the shot impulse, not the per-frame return to neutral.
+    body(24052887, 548, [[5, 0, [0x23, noRecoil, 0x04, 0x40, 0x0f, 0x0b]]]);
+    // IenuReload.MoveNext: take the native completion branch after the ammo
+    // checks and per-shell time additions, including a reload already in progress.
+    body(23639569, 1423, [[711, 0, [0x23, instantReload, 0x45, 0x71]]]);
+    // WeaponSway.Update: neutralize look amplitude before both rotation and
+    // translation use it. Keep interpolation toward the original transform.
+    body(24590396, 1053, [[371, 0, [0x43, 0, 0, 0, 0, 0x23, noWeaponSway, 0x45, 0x1b]]]);
+    // Recoil.Update: skip the landing coroutine but still track grounded edges.
+    body(24051865, 884, [[731, 0, [0x23, noLandingShake, 0x72]]]);
+
+    // Shooter.Shoot (74313): restrict both controls to local rifles and pistols.
+    const weapon = [0x20, 0, 0x28, 2, ...uleb(224)];
+    const localGun = [
+        ...weapon, 0x2d, 0, 108, // currentLocalWeapon.isLocal
+        ...weapon, 0x28, 2, 84, 0x41, 1, 0x4d, 0x71, // && weaponType <= Pistol
+    ];
+    // Divide only the computed interval, not the timestamp or weapon data.
+    const shotInterval = [0x23, fireMultiplier, 0x41, 1, ...localGun, 0x1b, 0xb3, 0x95];
+    body(23605332, 9957, [
+        [2115, 0, shotInterval], // next shot = now + (1 / fireRate) / multiplier
+        [2681, 0, [ // temporary forward vector before spread and pellet copies
+            0x20, 0, 0x23, 7, 0x46, 0x04, 0x40, // if (this == slShooter)
+            0x20, 2, 0x23, 8, 0x38, 2, ...uleb(784),
+            0x20, 2, 0x23, 9, 0x38, 2, ...uleb(788),
+            0x20, 2, 0x23, 10, 0x38, 2, ...uleb(792),
+            0x0b,
+        ]],
+        // Use the native zero-instability branch for the first shot and every pellet.
+        [2774, 0, [0x23, noSpread, ...localGun, 0x71, 0x45, 0x71]],
+        [9878, 0, shotInterval], // wait between shots in a burst
+    ]);
 
     // Shooter.OnPhotonSerializeView, writing branch: select override or original int.
     body(23636116, 136, [
@@ -594,11 +658,164 @@ function registerAds(core) {
     });
 }
 
+function validateFiring(settings) {
+    const { fireMultiplier } = settings;
+    for (const key of Object.keys(settings)) {
+        if (!Object.hasOwn(FIRING_DEFAULTS, key) || typeof settings[key] !== typeof FIRING_DEFAULTS[key]) {
+            throw new TypeError(`Invalid shooting setting: ${key}`);
+        }
+    }
+    if (!Number.isInteger(fireMultiplier) || fireMultiplier < FIRE_MULTIPLIER.min || fireMultiplier > FIRE_MULTIPLIER.max) {
+        throw new RangeError('Invalid shooting settings.');
+    }
+    return settings;
+}
+
+function registerFiring(core) {
+    core.define('firing', module => {
+        const wasm = module.asm;
+        const flags = {
+            noSpread: wasm.slNoSpread, noRecoil: wasm.slNoRecoil, instantReload: wasm.slInstantReload,
+            noWeaponSway: wasm.slNoWeaponSway, noLandingShake: wasm.slNoLandingShake,
+        };
+        if (!wasm.slFireMultiplier || Object.values(flags).some(flag => !flag)) {
+            throw new Error('Reload with Starline enabled before Unity starts.');
+        }
+        let settings = FIRING_DEFAULTS;
+        let stopped = false;
+        function apply(next) {
+            wasm.slFireMultiplier.value = next.rapidFire ? next.fireMultiplier : 1;
+            for (const key in flags) flags[key].value = Number(next[key]);
+            settings = next;
+        }
+        function configure(patch) {
+            if (stopped) return;
+            apply(Object.freeze(validateFiring({ ...settings, ...patch })));
+            core.changed('firing');
+        }
+        function stop() {
+            if (stopped) return;
+            stopped = true;
+            apply(FIRING_DEFAULTS);
+            core.remove('firing', api);
+        }
+        const api = Object.freeze({ configure, stop, get settings() { return settings; }, get stopped() { return stopped; } });
+        core.onQuit(module, stop);
+        core.publish('firing', api);
+    });
+}
+
+function registerRespawn(core) {
+    core.define('respawn', module => {
+        const { slInstantRespawn, slAutoRespawn } = module.asm;
+        if (!slInstantRespawn || !slAutoRespawn) throw new Error('Reload with Starline enabled before Unity starts.');
+        let settings = RESPAWN_DEFAULTS;
+        let stopped = false;
+        function configure({ instant = settings.instant, auto = settings.auto }) {
+            if (typeof instant !== 'boolean' || typeof auto !== 'boolean') throw new TypeError('Invalid respawn settings.');
+            if (stopped || (instant === settings.instant && auto === settings.auto)) return;
+            slInstantRespawn.value = Number(instant);
+            slAutoRespawn.value = Number(auto);
+            settings = Object.freeze({ instant, auto });
+            core.changed('respawn');
+        }
+        function stop() {
+            if (stopped) return;
+            stopped = true;
+            slInstantRespawn.value = slAutoRespawn.value = 0;
+            core.remove('respawn', api);
+        }
+        const api = Object.freeze({ configure, stop, get settings() { return settings; }, get stopped() { return stopped; } });
+        core.onQuit(module, stop);
+        core.publish('respawn', api);
+    });
+}
+
+function registerAspect(core) {
+    core.define('aspect', module => {
+        const { canvas } = module;
+        let settings = Object.freeze({ ratio: 'Native' });
+        let original = null;
+        let stopped = false;
+        const observer = new ResizeObserver(resize);
+
+        function setBuffer(width, height) {
+            if (canvas.width !== width) canvas.width = width;
+            if (canvas.height !== height) canvas.height = height;
+        }
+
+        function resize() {
+            if (!original) return;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const ratio = aspectRatios[settings.ratio];
+            const density = module.devicePixelRatio || window.devicePixelRatio;
+            const width = original.match === false ? original.width : rect.width * density;
+            const height = original.match === false ? original.height : rect.height * density;
+            const w = Math.max(1, Math.round(Math.min(width, height * ratio)));
+            const h = Math.max(1, Math.round(Math.min(height, width / ratio)));
+            if (canvas.width === w && canvas.height === h) return;
+            // Only pin dimensions that depend on the canvas's intrinsic size.
+            // Leave a responsive game's CSS in control of the display rectangle.
+            const style = getComputedStyle(canvas);
+            const cssWidth = style.width, cssHeight = style.height;
+            setBuffer(w, h);
+            if (style.width !== cssWidth) {
+                original.style.width = canvas.style.width;
+                canvas.style.width = cssWidth;
+            }
+            if (style.height !== cssHeight) {
+                original.style.height = canvas.style.height;
+                canvas.style.height = cssHeight;
+            }
+        }
+
+        function reset() {
+            if (!original) return;
+            observer.disconnect();
+            window.removeEventListener('resize', resize);
+            if (original.match === undefined) delete module.matchWebGLToCanvasSize;
+            else module.matchWebGLToCanvasSize = original.match;
+            setBuffer(original.width, original.height);
+            Object.assign(canvas.style, original.style);
+            original = null;
+        }
+
+        function configure({ ratio }) {
+            if (!aspectPresets.includes(ratio)) throw new RangeError('Invalid aspect ratio.');
+            if (stopped || settings.ratio === ratio) return;
+            settings = Object.freeze({ ratio });
+            if (ratio === 'Native') reset();
+            else {
+                if (!original) {
+                    original = { match: module.matchWebGLToCanvasSize, width: canvas.width, height: canvas.height,
+                        style: { objectFit: canvas.style.objectFit } };
+                    // Unity reads the buffer size and scales input per axis in manual mode.
+                    module.matchWebGLToCanvasSize = false;
+                    canvas.style.objectFit = 'fill';
+                    observer.observe(canvas);
+                    window.addEventListener('resize', resize);
+                }
+                resize();
+            }
+            core.changed('aspect');
+        }
+
+        function stop() {
+            if (stopped) return;
+            stopped = true;
+            reset();
+            core.remove('aspect', api);
+        }
+        const api = Object.freeze({ configure, stop, get settings() { return settings; }, get stopped() { return stopped; } });
+        core.onQuit(module, stop);
+        core.publish('aspect', api);
+    });
+}
+
 // Source: starline/preferences.js
 function createStarlinePreferences(core) {
     core.get('preferences')?.destroy();
-    const STORAGE_KEY = 'starline.preferences.v1';
-    const VERSION = 1;
     const defaults = Object.freeze({
         legit: LEGIT_DEFAULTS,
         rage: poseDefaults,
@@ -609,6 +826,9 @@ function createStarlinePreferences(core) {
         thirdperson: Object.freeze({ enabled: false }),
         spread: Object.freeze({ enabled: false }),
         ads: ADS_DEFAULTS,
+        aspect: Object.freeze({ ratio: 'Native' }),
+        respawn: RESPAWN_DEFAULTS,
+        firing: FIRING_DEFAULTS,
     });
     const moduleIds = Object.keys(defaults);
     const targets = Object.freeze([
@@ -624,23 +844,29 @@ function createStarlinePreferences(core) {
         ...(true ? [['strafe.fly', 'Fly']] : []),
         ['thirdperson.enabled', 'Third person'], ['spread.enabled', 'Spread circle'],
         ['ads.enabled', 'Ad remover'],
+        ['respawn.instant', 'Instant respawn'], ['respawn.auto', 'Auto respawn'],
+        ['firing.rapidFire', 'Rapid fire'], ['firing.noSpread', 'No spread'],
+        ['firing.noRecoil', 'No recoil'], ['firing.instantReload', 'Instant reload'],
+        ['firing.noWeaponSway', 'No weapon sway'], ['firing.noLandingShake', 'No landing shake'],
     ].map(([id, label]) => Object.freeze({ id, label })));
     const targetIds = new Set(targets.map(target => target.id));
-    const keyboardCodes = new Set(('Space Tab CapsLock Insert Delete Home End PageUp PageDown Enter NumpadEnter Backspace '
+    const keyboardCodes = ('Space Tab CapsLock Insert Delete Home End PageUp PageDown Enter NumpadEnter Backspace '
         + 'ArrowUp ArrowDown ArrowLeft ArrowRight ShiftLeft ShiftRight ControlLeft ControlRight AltLeft AltRight MetaLeft MetaRight '
         + 'Backquote Minus Equal BracketLeft BracketRight Backslash Semicolon Quote Comma Period Slash IntlBackslash IntlRo IntlYen '
         + 'ContextMenu NumLock ScrollLock Pause PrintScreen NumpadAdd NumpadSubtract NumpadMultiply NumpadDivide NumpadDecimal '
-        + 'NumpadEqual NumpadComma NumpadParenLeft NumpadParenRight').split(' '));
+        + 'NumpadEqual NumpadComma NumpadParenLeft NumpadParenRight').split(' ');
+    const bindingKeys = ['', ...keyboardCodes, ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', c => `Key${c}`)];
+    for (const [prefix, count] of [['Digit', 10], ['Numpad', 10], ['F', 24], ['Mouse', 5]]) {
+        for (let i = 0; i < count; i++) bindingKeys.push(prefix + (prefix === 'F' ? i + 1 : i));
+    }
+    const bindingModes = ['always', 'hold', 'toggle', 'off'];
+    const defaultMenu = Object.freeze({ target: 'menu', key: 'Insert', mode: 'toggle' });
     const listeners = new AbortController();
     const pressed = new Set();
     const overrides = new Map();
     const pending = new Map();
     const issues = new Map();
-    const configs = new Map();
-    let bindings = [Object.freeze({ target: 'menu', key: 'Insert', mode: 'toggle' })];
-    let activeConfig = null;
-    let storageWarning = '';
-    let statusMessage = '';
+    let bindings = [defaultMenu];
     let capturing = false;
     let stopped = false;
     let mutating = 0;
@@ -657,18 +883,6 @@ function createStarlinePreferences(core) {
             throw new TypeError(`${label} has missing or unsupported settings.`);
         }
     }
-    function configName(value) {
-        if (typeof value !== 'string') throw new TypeError('Config name must be text.');
-        const name = value.trim();
-        if (!name || name.length > 64 || /[\u0000-\u001f\u007f]/.test(name)) {
-            throw new RangeError('Config name must contain 1–64 characters without control characters.');
-        }
-        return name;
-    }
-    function validCode(key) {
-        return typeof key === 'string' && (keyboardCodes.has(key)
-            || /^(?:Key[A-Z]|Digit[0-9]|Numpad[0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Mouse[0-4])$/.test(key));
-    }
     function validateBindings(value) {
         if (!Array.isArray(value) || value.length > targets.length) throw new TypeError('Invalid bindings list.');
         const seenTargets = new Set(), seenKeys = new Set();
@@ -676,9 +890,9 @@ function createStarlinePreferences(core) {
             exactKeys(binding, ['target', 'key', 'mode'], 'Binding');
             const { target, key, mode } = binding;
             if (!targetIds.has(target)) throw new TypeError(`Unknown binding target: ${target}`);
-            if (!['always', 'hold', 'toggle', 'off'].includes(mode)) throw new TypeError(`Unknown binding mode: ${mode}`);
+            if (!bindingModes.includes(mode)) throw new TypeError(`Unknown binding mode: ${mode}`);
             if (target === 'menu' && mode !== 'toggle') throw new TypeError('Menu binding must use toggle mode.');
-            if (!(key === '' && mode === 'always' && target !== 'menu') && !validCode(key)) {
+            if (!bindingKeys.includes(key) || (key === '' && mode !== 'always')) {
                 throw new TypeError('Use a physical keyboard code or Mouse0–Mouse4; Escape is reserved.');
             }
             if (seenTargets.has(target)) throw new TypeError(`Duplicate binding target: ${target}`);
@@ -689,30 +903,18 @@ function createStarlinePreferences(core) {
         });
     }
     function validateSettings(value) {
-        record(value, 'Profile');
-        if (!Object.hasOwn(value, 'spread')) value = { ...value, spread: defaults.spread };
-        if (!Object.hasOwn(value, 'rage')) value = { ...value, rage: defaults.rage };
-        if (!Object.hasOwn(value, 'ads')) value = { ...value, ads: defaults.ads };
         exactKeys(value, moduleIds, 'Profile');
         const result = {};
         for (const id of moduleIds) {
             const schema = defaults[id];
-            let source = value[id];
-            if (id === 'legit') {
-                record(source, id);
-                source = { silent: false, autoScope: false, autoStop: false, ...source };
-            }
-            if (id === 'entities') {
-                record(source, id);
-                source = { teammates: true, ...ESP_COLORS, ...source };
-            }
-            if (id === 'strafe') {
-                record(source, id);
-                source = { autoHop: false, ...SPEED_DEFAULTS, ...source };
-            }
+            const source = value[id];
             exactKeys(source, Object.keys(schema), id);
             if (id === 'rage') {
                 result[id] = validatePose({ ...source });
+                continue;
+            }
+            if (id === 'firing') {
+                result[id] = validateFiring({ ...source });
                 continue;
             }
             const settings = {};
@@ -731,8 +933,8 @@ function createStarlinePreferences(core) {
                         || ((key === 'groundSpeed' || key === 'airSpeed' || key === 'flySpeed') && !validSpeed(entry))) {
                         throw new RangeError(`Invalid ${id}.${key}.`);
                     }
-                } else if (key === 'hitbox' && !['head', 'body', 'nearest'].includes(entry)) {
-                    throw new RangeError('Invalid legit.hitbox.');
+                } else if (choices[key] && !choices[key].includes(entry)) {
+                    throw new RangeError(`Invalid ${id}.${key}.`);
                 }
                 if (id === 'entities' && Object.hasOwn(ESP_COLORS, key) && !validColor(entry)) throw new TypeError(`Invalid ${key}.`);
                 settings[key] = entry;
@@ -863,11 +1065,8 @@ function createStarlinePreferences(core) {
     }
     function snapshot() {
         const settings = {};
-        const unavailable = [];
         for (const id of moduleIds) {
-            const module = liveModule(id);
-            settings[id] = readSettings(id, module);
-            if (!module) unavailable.push(id);
+            settings[id] = pending.get(id) ?? readSettings(id, liveModule(id));
         }
         for (const [target, entry] of overrides) {
             const [id, key] = targetParts(target);
@@ -875,8 +1074,7 @@ function createStarlinePreferences(core) {
             const actual = readTarget(entry.module, key);
             settings[id][key] = actual !== entry.actual ? actual : entry.baseline;
         }
-        const profile = validateProfile({ settings, bindings });
-        return { profile, unavailable };
+        return validateProfile({ settings, bindings });
     }
     function applyModule(id, settings) {
         const module = liveModule(id);
@@ -884,7 +1082,7 @@ function createStarlinePreferences(core) {
         pending.delete(id);
         mutating++;
         try {
-            if (id === 'legit' || id === 'rage') module.configure(settings);
+            if (id === 'legit' || id === 'rage' || id === 'aspect' || id === 'respawn' || id === 'firing') module.configure(settings);
             else if (id === 'entities' || id === 'strafe') {
                 const { enabled, ...patch } = settings;
                 module.configure(patch);
@@ -904,45 +1102,6 @@ function createStarlinePreferences(core) {
         finally { mutating--; }
         return true;
     }
-    function persist(message) {
-        try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: VERSION, bindings,
-                configs: Array.from(configs, ([name, entry]) => ({ name, updated: entry.updated, profile: entry.profile })) }));
-            storageWarning = '';
-            statusMessage = message;
-        } catch (error) {
-            storageWarning = `Changes are only in memory; local storage failed: ${error.message}`;
-            statusMessage = '';
-            throw new Error(storageWarning, { cause: error });
-        } finally { notify(); }
-    }
-    function restoreStorage() {
-        let stored;
-        try {
-            const raw = window.localStorage.getItem(STORAGE_KEY);
-            if (raw === null) return;
-            stored = JSON.parse(raw);
-            exactKeys(stored, ['version', 'bindings', 'configs'], 'Stored preferences');
-            if (stored.version !== VERSION || !Array.isArray(stored.configs)) throw new TypeError('Unsupported preferences format.');
-        } catch (error) {
-            storageWarning = `Stored preferences could not be read: ${error.message}`;
-            return;
-        }
-        const warnings = [];
-        try { bindings = validateBindings(stored.bindings); }
-        catch (error) { warnings.push(error.message); }
-        for (const entry of stored.configs) {
-            try {
-                exactKeys(entry, ['name', 'updated', 'profile'], 'Stored config');
-                const name = configName(entry.name);
-                if (configs.has(name)) throw new TypeError(`Duplicate config: ${name}`);
-                if (!Number.isSafeInteger(entry.updated) || entry.updated < 0) throw new TypeError('Invalid config timestamp.');
-                const profile = validateProfile(entry.profile);
-                configs.set(name, { updated: entry.updated, profile });
-            } catch (error) { warnings.push(error.message); }
-        }
-        if (warnings.length) storageWarning = `Invalid stored entries ignored: ${warnings.join(' ')}`;
-    }
     function replaceBindings(next) {
         releaseAll();
         bindings = next;
@@ -954,51 +1113,134 @@ function createStarlinePreferences(core) {
         const next = bindings.filter(binding => binding.target !== target);
         next.push({ target, key, mode });
         replaceBindings(validateBindings(next));
-        persist('Bindings saved.');
+        notify();
     }
     function removeBinding(target) {
         assertLive();
         if (!targetIds.has(target)) throw new TypeError(`Unknown binding target: ${target}`);
         if (!bindings.some(binding => binding.target === target)) return;
         replaceBindings(bindings.filter(binding => binding.target !== target));
-        persist('Binding removed.');
+        notify();
     }
-    function storeConfig(value, create) {
-        assertLive();
-        const name = configName(value);
-        if (create === configs.has(name)) throw new Error(create ? `Config already exists: ${name}` : `Config not found: ${name}`);
-        const { profile, unavailable } = snapshot();
-        configs.set(name, { updated: Date.now(), profile });
-        activeConfig = name;
-        persist(`Config ${name} saved.${unavailable.length ? ` Defaults used for unavailable modules: ${unavailable.join(', ')}.` : ''}`);
+
+    // SL1: field order, defaults, enum order, targets and key indices are part of the format.
+    // Only changed fields are sent. A zero tag starts an optional replacement binding list.
+    const fields = moduleIds.flatMap(id => Object.keys(defaults[id]).map(key => [id, key]));
+    const choices = { hitbox: ['head', 'body', 'nearest'], pitch: pitchModes, yaw: yawModes, ratio: aspectPresets };
+    function checksum(bytes) {
+        let crc = 0xffff;
+        for (const byte of bytes) {
+            crc ^= byte << 8;
+            for (let i = 0; i < 8; i++) crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+        }
+        return crc;
     }
-    function loadConfig(value) {
+    function exportConfig() {
         assertLive();
-        const name = configName(value), entry = configs.get(name);
-        if (!entry) throw new Error(`Config not found: ${name}`);
-        // Validate the entire snapshot before releasing a bind or changing any module.
-        const profile = validateProfile(entry.profile);
+        const profile = snapshot();
+        const bytes = [];
+        fields.forEach(([id, key], i) => {
+            const value = profile.settings[id][key];
+            if (value === defaults[id][key]) return;
+            bytes.push(i + 1);
+            if (typeof value === 'boolean') return;
+            if (typeof value === 'number') {
+                // Common slider values use one byte. Short decimals and signed
+                // integers use their exact decimal digits; long values use float64.
+                const digits = String(value);
+                if (Number.isInteger(value) && value >= 0 && value < 248) bytes.push(value);
+                else if (digits.length < 8) {
+                    bytes.push(247 + digits.length);
+                    for (let n = 0; n < digits.length; n++) bytes.push(digits.charCodeAt(n));
+                } else {
+                    const buffer = new ArrayBuffer(8);
+                    new DataView(buffer).setFloat64(0, value);
+                    bytes.push(255, ...new Uint8Array(buffer));
+                }
+            } else if (choices[key]) bytes.push(choices[key].indexOf(value));
+            else {
+                const rgb = parseInt(value.slice(1), 16);
+                bytes.push(rgb >>> 16, (rgb >>> 8) & 255, rgb & 255);
+            }
+        });
+        const list = profile.bindings;
+        if (list.length !== 1 || list[0].target !== 'menu' || list[0].key !== defaultMenu.key) {
+            bytes.push(0);
+            for (const { target, key, mode } of list) {
+                const index = targets.findIndex(entry => entry.id === target);
+                bytes.push(index * 4 + bindingModes.indexOf(mode), bindingKeys.indexOf(key));
+            }
+        }
+        const crc = checksum(bytes);
+        bytes.push(crc >>> 8, crc & 255);
+        return 'SL1.' + btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+    }
+    function decodeConfig(code) {
+        const invalid = () => new Error('Invalid or incomplete config code.');
+        if (typeof code !== 'string' || code.length > 1024 || !/^SL1\.[A-Za-z0-9_-]{3,}$/.test(code)) throw invalid();
+        const encoded = code.slice(4).replaceAll('-', '+').replaceAll('_', '/');
+        if (encoded.length % 4 === 1) throw invalid();
+        const raw = atob(encoded);
+        if (!btoa(raw).startsWith(encoded)) throw invalid();
+        const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+        const view = new DataView(bytes.buffer);
+        const end = bytes.length - 2;
+        if (checksum(bytes.subarray(0, end)) !== view.getUint16(end)) throw invalid();
+        let pos = 0;
+        function read() {
+            if (pos >= end) throw invalid();
+            return bytes[pos++];
+        }
+        const settings = {};
+        for (const id of moduleIds) settings[id] = { ...defaults[id] };
+        let list = [defaultMenu], last = 0;
+        while (pos < end) {
+            const tag = read();
+            if (!tag) {
+                list = [];
+                while (pos < end) {
+                    const binding = read();
+                    list.push({ target: targets[binding >> 2]?.id, mode: bindingModes[binding & 3], key: bindingKeys[read()] });
+                }
+                break;
+            }
+            if (tag <= last || tag > fields.length) throw invalid();
+            last = tag;
+            const [id, key] = fields[tag - 1];
+            const base = defaults[id][key];
+            let value;
+            if (typeof base === 'boolean') value = !base;
+            else if (typeof base === 'number') {
+                value = read();
+                if (value === 255) {
+                    if (pos + 8 > end) throw invalid();
+                    value = view.getFloat64(pos);
+                    pos += 8;
+                } else if (value >= 248) {
+                    const length = value - 247;
+                    let digits = '';
+                    for (let n = 0; n < length; n++) digits += String.fromCharCode(read());
+                    value = Number(digits);
+                    if (String(value) !== digits) throw invalid();
+                }
+            } else if (choices[key]) value = choices[key][read()];
+            else value = '#' + ((read() << 16) | (read() << 8) | read()).toString(16).padStart(6, '0');
+            settings[id][key] = value;
+        }
+        return validateProfile({ settings, bindings: list });
+    }
+    function importConfig(code) {
+        assertLive();
+        const profile = decodeConfig(code.trim());
         releaseAll();
         pending.clear();
         issues.clear();
         bindings = profile.bindings;
-        activeConfig = name;
         for (const id of moduleIds) {
             if (!applyModule(id, profile.settings[id])) pending.set(id, profile.settings[id]);
         }
         reconcile();
-        persist(`Config ${name} loaded.`);
-    }
-    function deleteConfig(value) {
-        assertLive();
-        const name = configName(value);
-        if (!configs.has(name)) throw new Error(`Config not found: ${name}`);
-        configs.delete(name);
-        if (activeConfig === name) {
-            activeConfig = null;
-            pending.clear();
-        }
-        persist(`Config ${name} deleted.`);
+        notify();
     }
     function setCapturing(value) {
         assertLive();
@@ -1080,20 +1322,15 @@ function createStarlinePreferences(core) {
         pending.clear();
         core.remove('preferences', api);
     }
-    restoreStorage();
     const unsubscribe = core.subscribe(onCoreChange);
     const api = Object.freeze({
         targets,
         get bindings() { return bindings.slice(); },
         bindingFor: target => bindings.find(binding => binding.target === target),
         setBinding, removeBinding, setCapturing,
-        listConfigs: () => Array.from(configs, ([name, entry]) => ({ name, updated: entry.updated })),
-        createConfig: name => storeConfig(name, true),
-        saveConfig: name => storeConfig(name, false),
-        loadConfig, deleteConfig,
-        get activeConfig() { return activeConfig; },
+        exportConfig, importConfig,
         get message() {
-            return [storageWarning, statusMessage,
+            return [
                 pending.size ? `Unavailable modules, waiting to apply: ${Array.from(pending.keys()).join(', ')}.` : '',
                 ...issues.values()].filter(Boolean).join(' ');
         },
@@ -2254,7 +2491,6 @@ function registerFov(core) {
     const COMPONENT_TYPE = 6535788;
     const FOV_KEY = 7049152;
     const SETTER_CACHE = 8023480;
-    const STORAGE = `unity-fov:${BUILD}`;
     const fields = {
         animator: 68, health: 108, camera: 184, weaponCamera: 188, input: 200, currentWeapon: 224,
         fps: 28, tps: 32, falling: 36, dancing: 88,
@@ -2312,14 +2548,6 @@ function registerFov(core) {
         core.get('fov')?.stop();
         const native = Object.fromEntries(Object.entries(slots).map(([name, [index]]) => [name, table.get(index)]));
         const settings = { fov: 90, enabled: true, removeZoom: true };
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE));
-            if (saved && typeof saved === 'object') {
-                if (typeof saved.fov === 'number' && Number.isFinite(saved.fov)) settings.fov = clampFov(saved.fov);
-                if (typeof saved.enabled === 'boolean') settings.enabled = saved.enabled;
-                if (typeof saved.removeZoom === 'boolean') settings.removeZoom = saved.removeZoom;
-            }
-        } catch { /* Disabled storage or malformed preferences must not prevent attachment. */ }
         let stopped = false;
         let shooterHandle = 0;
         let session = null;
@@ -2607,15 +2835,10 @@ function registerFov(core) {
             return result;
         }
 
-        function save() {
-            try { localStorage.setItem(STORAGE, JSON.stringify(settings)); } catch { /* Storage may be denied/full. */ }
-        }
-
         function setFov(value) {
             if (typeof value !== 'number' || !Number.isFinite(value)) throw new TypeError('FOV must be a finite number.');
             if (stopped) return settings.fov;
             settings.fov = clampFov(value);
-            save();
             runFrame(true);
             core.changed('fov');
             return settings.fov;
@@ -2625,7 +2848,6 @@ function registerFov(core) {
             if (typeof value !== 'boolean') throw new TypeError('Enabled must be boolean.');
             if (stopped) return false;
             settings.enabled = value;
-            save();
             if (value) runFrame(true);
             else {
                 try { withScratch(leave); } catch (error) { fail(error); }
@@ -2639,7 +2861,6 @@ function registerFov(core) {
             if (typeof value !== 'boolean') throw new TypeError('Remove zoom must be boolean.');
             if (stopped) return settings.removeZoom;
             settings.removeZoom = value;
-            save();
             runFrame(true);
             core.changed('fov');
             return settings.removeZoom;
@@ -4791,7 +5012,7 @@ function registerLegit(core) {
             const network = statics && pointer(statics, fields.networkInstance);
             const mode = alive(network) && pointer(network, fields.gameMode);
             const instability = module.HEAPF32[(controller + fields.instability) >>> 2];
-            if (!alive(mode) || !(instability >= 0) || !Number.isFinite(instability)) {
+            if (wasm.slNoSpread?.value || !alive(mode) || !(instability >= 0) || !Number.isFinite(instability)) {
                 scopeDeadline = brakeDeadline = 0;
                 return false;
             }
@@ -5565,6 +5786,7 @@ function registerSpread(core) {
             (document.body || document.documentElement).appendChild(layer);
         }
         function draw(scratch) {
+            if (wasm.slNoSpread?.value) { hide('Zero spread'); return; }
             // Shooter.Start (74310) assigns current only for PhotonView.IsMine.
             // Its static root owns the local graph; scratch roots retain this frame's
             // objects during native getters. No player enumeration or persistent handles.
@@ -5788,7 +6010,7 @@ function createStarlineMenu(core) {
     const ownedTabindexes = new Set();
     const rosterRows = new Map();
     const savedRows = new Map();
-    const moduleIds = ['legit', 'rage', 'entities', 'fov', 'thirdperson', 'scope', 'strafe', 'friends', 'nickname', 'spread', 'ads'];
+    const moduleIds = ['legit', 'rage', 'entities', 'fov', 'thirdperson', 'scope', 'strafe', 'friends', 'nickname', 'spread', 'ads', 'aspect', 'respawn', 'firing'];
     let opened = false;
     let destroyed = false;
     let timer = null;
@@ -6379,75 +6601,75 @@ function createStarlineMenu(core) {
         refresh();
     }
     function openConfigs(anchor) {
-        const api = core.get('preferences');
-        if (!api) { preferenceAction(() => {}); return; }
-        const panel = preferencePopup('configs', 264, 300, anchor, x + 412, y + 60);
+        const panel = preferencePopup('configs', 288, 148, anchor, x + 388, y + 60);
         configUtility.classList.add('on');
-        const list = node('div', 'sl-preference-list', undefined, panel);
-        Object.assign(list.style, { left: '10px', top: '36px', width: '244px', height: '132px' });
-        const rows = new Map();
-        let selected = api.activeConfig;
-        const form = node('form', 'sl-config-form', undefined, panel);
-        Object.assign(form.style, { left: '10px', top: '180px', width: '244px', height: '24px' });
-        const input = node('input', 'm11', undefined, form);
+        const form = node('form', '', undefined, panel);
+        const input = node('input', '', undefined, form);
         input.type = 'text';
         input.autocomplete = 'off';
         input.spellcheck = false;
-        input.maxLength = 64;
-        input.placeholder = 'new config name...';
-        input.setAttribute('aria-label', 'New config name');
-        const create = node('button', 'btn m11', 'create', form);
-        create.type = 'submit';
-        Object.assign(create.style, { left: '198px', top: '0', width: '46px', height: '24px', lineHeight: '24px' });
+        input.placeholder = 'Paste config code here';
+        input.setAttribute('aria-label', 'Config code');
+        Object.assign(input.style, { position: 'absolute', left: '10px', top: '39px', width: '268px' });
+        const hint = 'Export copies settings and binds. Import uses the field or, if empty, the clipboard.';
+        const status = popupStatus(panel, 100, 288);
+        let notice = hint;
+        let request = 0;
+        popupRefresh = () => {
+            const detail = core.get('preferences')?.message;
+            text(status, preferenceError || (detail ? `${notice} ${detail}` : notice));
+        };
+        function show(message) {
+            notice = message;
+            preferenceError = '';
+            popupRefresh();
+        }
+        function selectCode() {
+            input.focus({ preventScroll: true });
+            input.select();
+        }
+        async function exportCode() {
+            const id = ++request;
+            if (!preferenceAction(api => { input.value = api.exportConfig(); })) return;
+            selectCode();
+            try {
+                await navigator.clipboard.writeText(input.value);
+                if (popup === panel && id === request) show('Config copied. Save the code to use it again.');
+            } catch {
+                if (popup !== panel || id !== request) return;
+                selectCode();
+                show('Clipboard unavailable. Press Ctrl+C to copy the selected code.');
+            }
+        }
+        async function importCode() {
+            const id = ++request;
+            let code = input.value.trim();
+            if (!code) {
+                try { code = await navigator.clipboard.readText(); }
+                catch {
+                    if (popup !== panel || id !== request) return;
+                    input.focus({ preventScroll: true });
+                    show('Paste the code with Ctrl+V, then press Enter.');
+                    return;
+                }
+                if (popup !== panel || id !== request) return;
+            }
+            if (preferenceAction(api => api.importConfig(code))) {
+                input.value = '';
+                show('Config imported.');
+            } else selectCode();
+        }
+        popupListen(input, 'input', () => {
+            request++;
+            show(input.value.trim() ? 'Click Import config or press Enter to apply.' : hint);
+        });
         popupListen(form, 'submit', event => {
             event.preventDefault();
-            if (preferenceAction(api => api.createConfig(input.value))) {
-                selected = input.value.trim();
-                input.value = '';
-                refresh();
-            }
+            importCode();
         });
-        popupListen(list, 'click', event => {
-            const row = event.target.closest('button[data-config]');
-            if (!row) return;
-            selected = row.dataset.config;
-            refresh();
-        });
-        const actions = ['load', 'save', 'delete'].map((action, index) => popupButton(panel, action, 10 + index * (232 / 3 + 6), 214, 232 / 3, 24, () => {
-            if (!selected) return;
-            preferenceAction(api => api[`${action}Config`](selected));
-        }));
-        actions[0].classList.add('acc');
-        const status = popupStatus(panel, 246, 264);
-        popupRefresh = () => {
-            const preferences = core.get('preferences');
-            const configs = preferences?.listConfigs() || [];
-            const wanted = new Set(configs.map(config => config.name));
-            for (const [name, row] of rows) {
-                if (wanted.has(name)) continue;
-                if (row.contains(document.activeElement)) input.focus({ preventScroll: true });
-                row.remove();
-                rows.delete(name);
-            }
-            if (!wanted.has(selected)) selected = configs[0]?.name || null;
-            for (const config of configs) {
-                let row = rows.get(config.name);
-                if (!row) {
-                    row = node('button', 'cfr sl-config-row m11', undefined, list);
-                    row.type = 'button';
-                    row.dataset.config = config.name;
-                    node('span', 'sl-name nm', config.name, row);
-                    node('span', 'sl-config-active m10', '', row);
-                    rows.set(config.name, row);
-                }
-                row.classList.toggle('sel', selected === config.name);
-                row.setAttribute('aria-pressed', String(selected === config.name));
-                row.title = `${config.name} · ${new Date(config.updated).toLocaleString()}`;
-                text(row.lastElementChild, preferences.activeConfig === config.name ? 'active' : '');
-            }
-            for (const button of actions) button.disabled = !selected;
-            text(status, preferenceError || preferences?.message || (configs.length ? 'Profiles save settings and bindings; player labels are separate.' : 'No saved configs. Create one from current settings.'));
-        };
+        popupButton(panel, 'Export config', 10, 70, 130, 24, exportCode).classList.add('acc');
+        popupButton(panel, 'Import config', 148, 70, 130, 24, importCode);
+        input.focus({ preventScroll: true });
         refresh();
     }
     function refreshPreferences() {
@@ -6560,27 +6782,16 @@ function createStarlineMenu(core) {
     const poseStatus = note(pose, '');
     bindings.push({ id: 'rage', update(api) { text(poseStatus, api?.status || ''); } });
 
-    const spin = group(rage, 'Spin', 'rage');
+    const rageExtras = node('div', 'sl-stack', undefined, rage);
+    Object.assign(rageExtras.style, { position: 'absolute', left: '325px', top: '0', width: '315px', height: '354px' });
+    const spin = group(rageExtras, 'Spin', 'rage');
     number(spin, 'rage', 'Spin speed', 'spin', poseRanges.spin, configure('spin'));
-    // note(spin, 'Drag or type a speed. 360°/s is one full turn per second. Negative speeds reverse direction.');
-    const presets = row(spin, 'sl-pair', 24, 6);
-    // const speedButtons = [-720, -360, 0, 360, 720].map(speed => {
-    //     const button = node('button', 'btn m11', speed === 0 ? 'off' : `${speed > 0 ? '+' : ''}${speed}`, presets);
-    //     Object.assign(button.style, { position: 'relative', flex: '1', height: '24px', lineHeight: '24px' });
-    //     button.type = 'button';
-    //     button.setAttribute('aria-label', speed ? `Spin ${speed} degrees per second` : 'Stop spin');
-    //     listen(button, 'click', () => act('rage', api => api.configure({ spin: speed })));
-    //     return { button, speed };
-    // });
-    // bindings.push({ id: 'rage', update(api) {
-    //     for (const { button, speed } of speedButtons) {
-    //         const selected = api?.settings.spin === speed;
-    //         button.disabled = !api;
-    //         button.classList.toggle('acc', selected);
-    //         button.setAttribute('aria-pressed', String(selected));
-    //     }
-    // } });
-    // note(spin, 'Spin adds to the selected yaw. Off keeps the base yaw. Save your setup in Configs.');
+    const firing = group(rageExtras, 'Shooting', 'firing');
+    check(firing, 'firing', 'Rapid fire', setting('rapidFire'), configure('rapidFire'), 'firing.rapidFire');
+    number(firing, 'firing', 'Fire rate (×)', 'fireMultiplier', FIRE_MULTIPLIER, configure('fireMultiplier'), s => s.rapidFire);
+    check(firing, 'firing', 'No spread', setting('noSpread'), configure('noSpread'), 'firing.noSpread');
+    check(firing, 'firing', 'No recoil', setting('noRecoil'), configure('noRecoil'), 'firing.noRecoil');
+    check(firing, 'firing', 'Instant reload', setting('instantReload'), configure('instantReload'), 'firing.instantReload');
 
     const visuals = tab('Visuals');
     const display = group(visuals, 'Entity display', 'entities');
@@ -6620,10 +6831,16 @@ function createStarlineMenu(core) {
     // } });
 
     const camera = tab('Camera');
-    const fov = group(camera, 'First-person FOV', 'fov');
+    const projection = node('div', 'sl-stack', undefined, camera);
+    Object.assign(projection.style, { position: 'absolute', left: '0', top: '0', width: '315px', height: '354px' });
+    const fov = group(projection, 'First-person FOV', 'fov');
     check(fov, 'fov', 'Enable override', api => api.enabled, (api, value) => api.setEnabled(value), 'fov.enabled');
     number(fov, 'fov', 'Vertical FOV', 'fov', { min: 40, max: 140, step: 1 }, (api, value) => api.setFov(value));
     check(fov, 'fov', 'Remove zoom', setting('removeZoom'), (api, value) => api.setRemoveZoom(value), 'fov.removeZoom');
+    const aspectGroup = group(projection, 'Display', 'aspect');
+    dropdown(aspectGroup, 'aspect', 'Aspect ratio', 'ratio', aspectPresets);
+    check(aspectGroup, 'firing', 'No weapon sway', setting('noWeaponSway'), configure('noWeaponSway'), 'firing.noWeaponSway');
+    check(aspectGroup, 'firing', 'No landing shake', setting('noLandingShake'), configure('noLandingShake'), 'firing.noLandingShake');
     const perspective = node('div', 'sl-stack', undefined, camera);
     Object.assign(perspective.style, { position: 'absolute', left: '325px', top: '0', width: '315px', height: '354px' });
     const thirdperson = group(perspective, 'Perspective', 'thirdperson');
@@ -6645,6 +6862,8 @@ function createStarlineMenu(core) {
     }
     // note(strafe, 'Speed applies while moving. Type a value for exact speed. Hold Space for auto strafe.');
     check(strafe, 'ads', 'Ad remover', api => api.enabled, (api, value) => api.setEnabled(value), 'ads.enabled');
+    check(strafe, 'respawn', 'Instant respawn', setting('instant'), configure('instant'), 'respawn.instant');
+    check(strafe, 'respawn', 'Auto respawn', setting('auto'), configure('auto'), 'respawn.auto');
     const miscExtras = node('div', 'sl-stack', undefined, misc);
     Object.assign(miscExtras.style, { position: 'absolute', left: '325px', top: '0', width: '315px', height: '354px' });
     const hop = group(miscExtras, 'Jump & flight', 'strafe');
@@ -7073,6 +7292,9 @@ registerRage(core);
 registerNickname(core);
 registerSpread(core);
 registerAds(core);
+registerAspect(core);
+registerRespawn(core);
+registerFiring(core);
 createStarlinePreferences(core);
 const menu = createStarlineMenu(core);
 const api = Object.freeze({
